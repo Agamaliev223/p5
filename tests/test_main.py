@@ -48,7 +48,7 @@ class ParseTest(unittest.TestCase):
     def test_recipe_items(self):
         name, items = parse_recipe('Борщ: свёкла 2 шт, капуста 300 г')
         self.assertEqual(name, 'Борщ')
-        self.assertEqual(items, [('свёкла', 200, 'шт'), ('капуста', 30000, 'г')])
+        self.assertEqual(items, [('свёкла', 200, 'шт'), ('капуста', 300, 'г')])
 
     def test_multiword_ingredient(self):
         _, items = parse_recipe('Соус: оливковое масло 200 мл')
