@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Список покупок из рецептов</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f7fa;
+      color: #1f2937;
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .app { max-width: 1000px; margin: 0 auto; }
+    header {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      border: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .subtitle { color: #6b7280; font-size: 14px; max-width: 400px; margin-top: 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    label { display: block; font-size: 14px; font-weight: 600; color: #6b7280; margin-bottom: 8px; }
+    textarea { width: 100%; min-height: 120px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-family: inherit; font-size: 14px; resize: vertical; }
+    textarea:focus { outline: none; border-color: #2563eb; }
+    .btn {
+      padding: 10px 20px;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      color: #1f2937;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      margin-top: 10px;
+    }
+    .btn:hover { border-color: #2563eb; color: #2563eb; }
+    .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .recipe-item {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .recipe-item:last-child { border-bottom: none; }
+    .recipe-text { flex: 1; font-size: 14px; }
+    .actions { opacity: 0; transition: 0.2s; }
+    .recipe-item:hover .actions { opacity: 1; }
+    .icon-btn { background: none; border: none; cursor: pointer; padding: 4px; font-size: 16px; }
+    .empty { text-align: center; padding: 40px; color: #6b7280; }
+    .shopping-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #f9fafb;
+    }
+    .qty { font-weight: 700; }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; margin-left: 10px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #e5e7eb; border-radius: 24px; cursor: pointer; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    input:checked + .slider { background: #2563eb; }
+    input:checked + .slider:before { transform: translateX(20px); }
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #fff; color: #1f2937; padding: 12px 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 1px solid #e5e7eb; display: none; z-index: 1000; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>🛒 Список покупок</h1>
+        <div class="subtitle">Собирайте общий список из рецептов. Одинаковые ингредиенты складываются автоматически.</div>
+      </div>
+      <button class="btn btn-sm" id="exportBtn">📥 Экспорт TXT</button>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <label>Добавьте рецепт</label>
+          <label style="font-weight:400; font-size:13px; color:#6b7280;">
+            <input type="checkbox" id="convertToggle"> Авто-пересчёт (кг→г, л→мл)
+          </label>
+        </div>
+        <textarea id="recipeInput" placeholder="Борщ: свёкла 2 шт, капуста 300 г, мясо 500 г"></textarea>
+        <div style="font-size:12px; color:#6b7280; margin-top:4px;">Формат: «Название: ингредиент количество единица, …». Единицы: г, кг, мл, л, шт</div>
+        <button class="btn btn-primary btn-sm" id="addBtn">Добавить рецепт</button>
+
+        <div id="emptyRecipes" class="empty">Рецептов пока нет. Добавьте первый выше 👆</div>
+        <div id="recipeList"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+          📋 Общий список покупок
+          <button class="btn btn-sm btn-primary" id="refreshBtn">Обновить</button>
+        </div>
+        <div id="shoppingList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="alert"></div>
+
+  <script>
+    const API = '/api';
+    let recipes = [];
+    let convert = false;
+
+    const els = {
+      input: document.getElementById('recipeInput'),
+      addBtn: document.getElementById('addBtn'),
+      recipeList: document.getElementById('recipeList'),
+      empty: document.getElementById('emptyRecipes'),
+      shopping: document.getElementById('shoppingList'),
+      exportBtn: document.getElementById('exportBtn'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      convertToggle: document.getElementById('convertToggle'),
+      toast: document.getElementById('toast'),
+    };
+
+    function loadState() {
+      try { recipes = JSON.parse(localStorage.getItem('recipes') || '[]'); } catch {}
+      convert = localStorage.getItem('convert') === 'true';
+      els.convertToggle.checked = convert;
+      renderRecipes();
+    }
+    function saveState() { localStorage.setItem('recipes', JSON.stringify(recipes)); }
+
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.style.display = 'block';
+      setTimeout(() => els.toast.style.display = 'none', 3000);
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function renderRecipes() {
+      els.recipeList.innerHTML = '';
+      if (recipes.length === 0) {
+        els.empty.style.display = 'block';
+      } else {
+        els.empty.style.display = 'none';
+        recipes.forEach(r => {
+          const div = document.createElement('div');
+          div.className = 'recipe-item';
+          div.innerHTML = `
+            <div class="recipe-text" title="${escapeHtml(r.text)}">${escapeHtml(r.text)}</div>
+            <div class="actions">
+              <button class="icon-btn" onclick="app.edit('${r.id}')" title="Редактировать">✏️</button>
+              <button class="icon-btn" onclick="app.del('${r.id}')" title="Удалить">🗑️</button>
+            </div>
+          `;
+          els.recipeList.appendChild(div);
+        });
+      }
+    }
+
+    els.addBtn.onclick = async () => {
+      const text = els.input.value.trim();
+      if (!text) { toast('Введите рецепт'); return; }
+      const id = Date.now().toString();
+      recipes.push({ id, text });
+      saveState();
+      els.input.value = '';
+      renderRecipes();
+      await fetchShopping();
+    };
+
+    window.app = {
+      edit(id) {
+        const r = recipes.find(x => x.id === id);
+        if (!r) return;
+        const n = prompt('Редактировать рецепт:', r.text);
+        if (n !== null && n.trim()) {
+          const i = recipes.findIndex(x => x.id === id);
+          recipes[i].text = n.trim();
+          saveState();
+          renderRecipes();
+          fetchShopping();
+        }
+      },
+      del(id) {
+        recipes = recipes.filter(x => x.id !== id);
+        saveState();
+        renderRecipes();
+        fetchShopping();
+        toast('Рецепт удалён');
+      }
+    };
+
+    els.convertToggle.onchange = (e) => {
+      convert = e.target.checked;
+      localStorage.setItem('convert', convert);
+      fetchShopping();
+    };
+
+    async function fetchShopping() {
+      if (recipes.length === 0) {
+        els.shopping.innerHTML = '<div class="empty">Добавьте рецепты, чтобы увидеть список покупок</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API}/split`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recipes: recipes.map(r => r.text), convert })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ошибка');
+        renderShopping(data.result);
+      } catch (e) {
+        els.shopping.innerHTML = `<div class="empty">Ошибка: ${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    function renderShopping(text) {
+      const lines = text.split('\n').filter(l => l.trim());
+      const header = lines[0];
+      const items = lines.slice(1);
+      const groups = {};
+      items.forEach(item => {
+        const m = item.match(/^\s*(.+):\s*([\d.,]+)\s*(г|кг|мл|л|шт)$/);
+        if (m) {
+          groups[m[3]] = groups[m[3]] || [];
+          groups[m[3]].push({ name: m[1].trim(), qty: m[2] });
+        }
+      });
+      const icons = { г: '⚖️', кг: '🎒', мл: '🥛', л: '🥤', шт: '🔢' };
+      let html = `<div style="font-weight:700; margin-bottom:10px; color:#6b7280; font-size:13px;">${escapeHtml(header)}</div>`;
+      if (Object.keys(groups).length === 0) {
+        html += '<div class="empty" style="padding:10px">Нет позиций</div>';
+      } else {
+        Object.entries(groups).forEach(([unit, arr]) => {
+          html += `<div style="font-size:13px; font-weight:700; color:#6b7280; margin:12px 0 6px;">${icons[unit]||unit} ${unit}</div>`;
+          arr.forEach(it => {
+            html += `<div class="shopping-item"><span>${escapeHtml(it.name)}</span><span class="qty">${escapeHtml(it.qty)} ${unit}</span></div>`;
+          });
+        });
+      }
+      els.shopping.innerHTML = html;
+    }
+
+    els.refreshBtn.onclick = fetchShopping;
+    els.exportBtn.onclick = async () => {
+      if (recipes.length === 0) { toast('Нет рецептов'); return; }
+      try {
+        const res = await fetch(`${API}/export`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recipes: recipes.map(r => r.text), convert })
+        });
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `spisok-pokupok.txt`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast('Скачано');
+      } catch { toast('Ошибка экспорта'); }
+    };
+
+    els.input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); els.addBtn.click(); } };
+
+    loadState();
+    fetchShopping();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Линтер для проекта: базовые правила pycodestyle/pyflakes и сортировка импортов.
+# E4xx — ошибки импортов, E7xx/E9xx — синтаксис и сравнения, F — pyflakes, I — isort.
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I"]
