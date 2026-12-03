@@ -1,4 +1,4 @@
-"""Тесты «Список покупок». Запуск из папки p1: python -m unittest discover -s tests -v"""
+"""Тесты «Список покупок». Запуск из корня репозитория: python -m unittest discover -s tests -v"""
 import json
 import sys
 import threading
